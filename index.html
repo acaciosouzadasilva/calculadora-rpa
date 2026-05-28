@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de RPA (Autônomo) - 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-3xl bg-white rounded-lg shadow-xl overflow-hidden border border-gray-200">
+        <div class="bg-blue-600 p-6 text-white text-center">
+            <h1 class="text-2xl font-bold uppercase tracking-wider">Recibo de Pagamento de Autônomo (RPA)</h1>
+            <p class="text-sm opacity-90 mt-1">Simulador de Cálculos Previdenciários e Tributários (Vigência 2026)</p>
+        </div>
+
+        <div class="p-6 border-b border-gray-200 bg-gray-50 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <label for="valorBruto" class="font-semibold text-gray-700 text-lg whitespace-nowrap">Digite o Valor Bruto (Cód 804):</label>
+            <div class="relative w-full sm:w-64">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500 font-medium">R$</span>
+                <input type="number" id="valorBruto" value="12950.00" step="0.01" min="0" 
+                       class="w-full pl-10 pr-4 py-2 border-2 border-blue-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300 font-bold text-gray-800 text-lg transition-all"
+                       oninput="calcularRPA()">
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-800 text-white text-sm uppercase">
+                        <th class="py-3 px-4 w-16 text-center">Cód</th>
+                        <th class="py-3 px-4">Descrição</th>
+                        <th class="py-3 px-4 text-center">Ref</th>
+                        <th class="py-3 px-4 text-right">Valor (Crédito)</th>
+                        <th class="py-3 px-4 text-right">Desconto (Débito)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 text-sm font-mono text-gray-700">
+                    <tr class="hover:bg-gray-50">
+                        <td class="py-4 px-4 text-center font-bold text-gray-500">804</td>
+                        <td class="py-4 px-4 font-bold uppercase text-gray-900">Prestação de Serviços</td>
+                        <td class="py-4 px-4 text-center">-</td>
+                        <td id="outBruto" class="py-4 px-4 text-right text-green-600 font-bold">R$ 12.950,00</td>
+                        <td class="py-4 px-4 text-right text-gray-400">-</td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="py-4 px-4 text-center font-bold text-gray-500">812</td>
+                        <td class="py-4 px-4">INSS Autônomos</td>
+                        <td class="py-4 px-4 text-center">11</td>
+                        <td class="py-4 px-4 text-right text-gray-400">-</td>
+                        <td id="outInss" class="py-4 px-4 text-right text-red-600 font-bold">R$ 932,31</td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="py-4 px-4 text-center font-bold text-gray-500">856</td>
+                        <td id="lblIrrf" class="py-4 px-4 text-xs sm:text-sm">IRRF SAL-ABAT.PADRAO: 932,31</td>
+                        <td class="py-4 px-4 text-center">-</td>
+                        <td class="py-4 px-4 text-right text-gray-400">-</td>
+                        <td id="outIrrf" class="py-4 px-4 text-right text-red-600 font-bold">R$ 2.396,13</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="bg-gray-800 p-6 flex flex-col sm:flex-row justify-between items-center text-white gap-2">
+            <span class="text-lg uppercase tracking-wide font-semibold opacity-90">Valor Líquido a Receber:</span>
+            <span id="outLiquido" class="text-3xl font-extrabold text-yellow-400 font-mono">R$ 9.621,56</span>
+        </div>
+    </div>
+
+    <script>
+        function formatarMoeda(valor) {
+            return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function calcularRPA() {
+            // 1. Captação do valor bruto digitado
+            const bruto = parseFloat(document.getElementById('valorBruto').value) || 0;
+
+            // Constantes das Tabelas 2026
+            const TETO_INSS = 8475.55;
+            const ALIQUOTA_INSS = 0.11;
+
+            // 2. Cálculo do INSS (Cód 812)
+            const baseInss = Math.min(bruto, TETO_INSS);
+            const inss = Math.round((baseInss * ALIQUOTA_INSS) * 100) / 100;
+
+            // 3. Cálculo do IRRF (Cód 856)
+            const baseIrrf = bruto - inss;
+            let irrf = 0;
+
+            // Tabela Progressiva IRRF 2026
+            if (baseIrrf <= 2259.20) {
+                irrf = 0;
+            } else if (baseIrrf <= 2826.65) {
+                irrf = (baseIrrf * 0.075) - 169.44;
+            } else if (baseIrrf <= 3751.05) {
+                irrf = (baseIrrf * 0.15) - 381.44;
+            } else if (baseIrrf <= 4664.68) {
+                irrf = (baseIrrf * 0.225) - 662.77;
+            } else {
+                irrf = (baseIrrf * 0.275) - 908.73;
+            }
+            
+            irrf = Math.max(0, Math.round(irrf * 100) / 100);
+
+            // 4. Cálculo do Líquido
+            const liquido = Math.max(0, bruto - inss - irrf);
+
+            // 5. Atualização da Interface do Usuário (HTML)
+            document.getElementById('outBruto').innerText = formatarMoeda(bruto);
+            document.getElementById('outInss').innerText = formatarMoeda(inss);
+            document.getElementById('lblIrrf').innerText = `IRRF SAL-ABAT.PADRAO: ${inss.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('outIrrf').innerText = formatarMoeda(irrf);
+            document.getElementById('outLiquido').innerText = formatarMoeda(liquido);
+        }
+
+        // Executa o cálculo inicial ao carregar a página
+        window.onload = calcularRPA;
+    </script>
+</body>
+</html>
